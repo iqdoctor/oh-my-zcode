@@ -1,66 +1,75 @@
 # oh-my-zcode
 
-Порт набора ролей-субагентов и скиллов [oh-my-codex](https://github.com/) в ZCode. Только Markdown — без TypeScript и Rust обвязки: хост ZCode сам умеет вызывать субагентов и скиллы по имени, дефолтная модель для всех агентов — модель хоста по умолчанию (GLM-5.3-Flash), никаких переопределений модели в файлах нет.
+A port of the [oh-my-codex](https://github.com/) role-subagent set and skills to ZCode. Markdown only — no TypeScript or Rust harness: the ZCode host itself spawns subagents and invokes skills by name, and the default model for every agent is the host default model (GLM-5.3-Flash). No agent file sets a `model` override. Ported from oh-my-codex v0.28.0.
 
-## Состав
+## Layout
 
-- `agents/` — 30 определений ролей (формат ZCode: YAML frontmatter `name`, `description`, `tools` + тело-системпромпт). Метаданные взяты из `src/agents/definitions.ts` oh-my-codex, тексты — из `prompts/*.md` с заменой OMX-специфики на эквиваленты ZCode (Agent/Skill/Read/Grep/Glob/Bash/Edit/Write).
-- `oh-my-zcode/` — плагин: `.zcode-plugin/plugin.json` + `skills/<name>/SKILL.md` (9 переносимых скиллов: analyze, plan, ralplan, deep-interview, code-review, best-practice-research, design, ai-slop-cleaner, ultraqa).
-- `tools/skilldiff.py` — утилита сверки двух каталогов (см. ниже).
-- `marketplace.json` — локальный dev-маркетплейс для установки плагина.
+- `oh-my-zcode/` — the plugin, self-contained: `.zcode-plugin/plugin.json`, `agents/` (30 role definitions), `skills/<name>/SKILL.md` (9 portable skills: analyze, plan, ralplan, deep-interview, code-review, best-practice-research, design, ai-slop-cleaner, ultraqa).
+- `marketplace.json` — local dev marketplace for installing the plugin.
+- `tools/skilldiff.py` — diff utility for checking the port against upstream (see below).
 
-Не портированы (обвязка, зависит от runtime oh-my-codex): CLI `omx`, hooks, tmux-team, MCP-серверы, hud/doctor/setup/notifications/cancel, worker, ultragoal/autopilot/performance-goal/autoresearch/visual-ralph, explore-harness, team-orchestrator, team-executor.
+The 30 agents are 29 oh-my-codex roles (`prompts/*.md`, metadata from `src/agents/definitions.ts`) plus `logic`, taken from the canonical [strato-space/greek-scholastic](https://github.com/strato-space/greek-scholastic) repository (the greek-scholastic `SKILL.md` sector). Format: ZCode agent file — YAML frontmatter (`name`, `description`, `tools`) plus a system-prompt body. OMX-specific tool mentions are replaced with ZCode equivalents (Agent/Skill/Read/Grep/Glob/Bash/Edit/Write).
 
-## Базовый Quality Gate — тройка
+Not ported (oh-my-codex runtime harness, depends on its runtime): the `omx` CLI, hooks, tmux-team, MCP servers, hud/doctor/setup/notifications/cancel, worker, ultragoal/autopilot/performance-goal/autoresearch/visual-ralph, explore-harness, team-orchestrator, team-executor.
 
-Для содержательных материалов и планов базовый гейт — три последовательные (не параллельные) read-only проверки:
+## Baseline quality gate — the trio
 
-1. **architect** — полнота модели, структура, связи.
-2. **critic** — пропуски, неподтверждённые утверждения, проверяемость, scope; вердикт `[OKAY/REJECT]`.
-3. **logic** — онтология до логики: определения, категорийные ошибки, модальность, скрытые допущения (текст взят из канонического репозитория [strato-space/greek-scholastic](https://github.com/strato-space/greek-scholastic), сектор greek-scholastic/SKILL.md).
+For substantive material and plans, the baseline gate is three sequential (not parallel) read-only checks:
 
-Порядок строго `architect → critic → logic`, каждая следующая lane получает полный отчёт предыдущей (verbatim, не пересказ). Эталон последовательности — скилл `$ralplan`.
+1. **architect** — completeness of the model, structure, links.
+2. **critic** — gaps, unverified claims, verifiability, scope; verdict `[OKAY/REJECT]`.
+3. **logic** — ontology before logic: definitions, category mistakes, modality, hidden assumptions.
 
-## Установка
+The order is strictly `architect → critic → logic`; each next lane receives the full report of the previous lane verbatim, not a paraphrase. The reference sequence is the `$ralplan` skill (RALPLAN-DR structured deliberation).
 
-### Агенты (по имени)
+## Install
 
-Скопируй каталог `agents/` в рабочее пространство или глобально:
+### Plugin (skills by name)
+
+Plugin Marketplace → Add → Add Plugin Marketplace → point at the root of this repository (the directory containing `marketplace.json`) → Personal → dev-oh-my-zcode-local → oh-my-zcode → Install. Skills are namespaced by the plugin and invoked by name: `$analyze`, `$ralplan`, `$plan`, `$code-review`, etc.
+
+### Agents (by name)
+
+The plugin ships its own agents: `oh-my-zcode/agents/` is declared in `oh-my-zcode/.zcode-plugin/plugin.json` as `"agents": "./agents"`, so the plugin is self-contained. If a ZCode build ignores the `agents` component of the plugin manifest, fall back to copying the definitions into the user agent directory:
 
 ```bash
 mkdir -p ~/.zcode/agents
-cp agents/*.md ~/.zcode/agents/
+cp oh-my-zcode/agents/*.md ~/.zcode/agents/
 ```
 
-После перезапуска сессии роли доступны по имени в Agent-инструменте (`subagent_type: "architect"`, `"critic"`, `"logic"`, `"explore"`, `"planner"`, `"executor"`, ...).
+After a session restart, roles are addressable by name in the Agent tool (`subagent_type: "architect"`, `"critic"`, `"logic"`, `"explore"`, `"planner"`, `"executor"`, ...). This bare-name fallback is opt-in: the user runs the `cp` command manually.
 
-### Плагин (скиллы по имени)
+## Conflict policy
 
-Plugin Marketplace → Add → Add Plugin Marketplace → указать корень этого репозитория (каталог с `marketplace.json`) → Personal → dev-oh-my-zcode-local → oh-my-zcode → Install. Скиллы вызываются по имени: `$analyze`, `$ralplan`, `$plan`, `$code-review` и т.д.
+- The plugin is namespaced: its skills are loaded by the ZCode loader as `oh-my-zcode:<name>`. If oh-my-codex is ever installed as a plugin, its skills load as `oh-my-codex:<name>`. Bare names do not collide within a single namespace.
+- Installing oh-my-zcode neither requires nor touches an oh-my-codex installation: no agent or skill body writes to `~/.codex`, `~/.agents`, or `.omx/`, and nothing references oh-my-codex as a mandatory dependency.
+- If both catalogs are ever added as marketplaces, the marketplace and plugin name prefixes differ (`dev-oh-my-zcode-local` / `oh-my-zcode` vs `oh-my-codex`), so their resources stay disambiguated.
+- The bare-name agent fallback (`cp` into `~/.zcode/agents`) is performed only by the user's own explicit `cp` command. It installs ZCode copies from this repository and reads from, or writes to, no oh-my-codex directory.
+- Historical omx mentions inside ported prompt texts are inert prose, not file operations. Currently exactly one such mention exists (`oh-my-zcode/skills/ultraqa/SKILL.md`, an `OMX_ROOT`/`OMX_STATE_ROOT` environment-variable example).
 
-## Контракт лидера (из templates/AGENTS.md oh-my-codex)
+## Leader contract (from oh-my-codex templates/AGENTS.md)
 
-- **«You are the conductor, not the performer»**: лидер не пишет сам планы/спеки/код/коммиты — он оркестрирует, интегрирует и несёт финальное суждение.
-- **Silver Rule**: независимые review/critic lane стартуют на чистом контексте, никогда не форкают контекст лидера.
-- **Маршрутизация специалистов**: границы компетенций не поглощаются молча — задача уходит профильной роли (research → researcher, выбор зависимости → dependency-expert, поиск по репо → explore, план → planner, план-проверка → critic).
-- **Delegation**: по умолчанию соло-исполнение; `$plan` для лёгкого планирования; последовательный консенсус `$ralplan` для содержательных решений.
-- **Verification**: «smallest validation that can prove it» — заявлять завершение только с подтверждением (verifier: PASS/FAIL/PARTIAL).
-- Максимум 6 параллельных дочерних агентов; leaf-роли не спавнят внуков.
+- **"You are the conductor, not the performer"**: the leader does not personally write plans, specs, code, or commits — it orchestrates lanes, integrates results, and owns the final judgment.
+- **Silver Rule**: independent review/critic lanes start on a clean context and never fork the leader's context.
+- **Specialist routing**: competency boundaries are not silently absorbed — the task goes to the profiled role (research → researcher, dependency choice → dependency-expert, repository search → explore, plan → planner, plan check → critic).
+- **Delegation**: solo execution by default; `$plan` for lightweight planning; sequential `$ralplan` consensus for substantive decisions.
+- **Subagent spawn discipline**: at most 6 parallel child agents; leaf lanes (e.g. `git-master`) are leaf-guard roles — they never spawn grandchildren and report missing specialist coverage upward as a recommended handoff.
+- **Verification**: "smallest validation that can prove it" — claim completion only with evidence (verifier verdict: PASS/FAIL/PARTIAL).
 
-## Сверка с oh-my-codex (skilldiff)
+## Diff against oh-my-codex (skilldiff)
 
-Утилита сравнивает два каталога .md (агенты — по имени файла, скиллы — по имени каталога), подавляя «обновлённые» различия: имена моделей, уровни reasoning effort, версии, даты, абсолютные пути, имена рантаймов (omx/codex/zcode) и артефактные каталоги. Существенные различия — отсутствующие файлы и изменённые абзацы:
+The utility compares two `.md` catalogs (agents by filename, skills by directory name), suppressing "updated" churn: model names, reasoning-effort levels, versions, dates, absolute paths, runtime names (omx/codex/zcode), and artifact directories. Essential differences are missing files and changed paragraphs:
 
 ```bash
-# агенты: промпты оригинала против порта
-python3 -I tools/skilldiff.py ~/tools/oh-my-codex/prompts agents
+# agents: upstream prompts vs the port
+python3 -I tools/skilldiff.py ~/tools/oh-my-codex/prompts oh-my-zcode/agents
 
-# скиллы
+# skills
 python3 -I tools/skilldiff.py ~/tools/oh-my-codex/plugins/oh-my-codex/skills oh-my-zcode/skills
 ```
 
-Код 0 — существенных различий нет (после нормализации), 1 — есть, 2 — ошибка использования. `--json` — машиночитаемый вывод, `--max N` — число показанных блоков на файл.
+Exit code 0 — no essential differences (after normalization), 1 — differences found, 2 — usage error. `--json` gives machine-readable output; `--max N` limits the blocks shown per file.
 
-## Модель
+## Model
 
-Все агенты работают на модели хоста по умолчанию — **GLM-5.3-Flash**. Поле `model` в frontmatter агентов не задаётся намеренно («никаких настроек»); смена модели — задача конфигурации хоста, не репозитория.
+All agents run on the host default model — **GLM-5.3-Flash**. The `model` field is deliberately absent from agent frontmatter ("no settings"); changing the model is host configuration, not repository content.
