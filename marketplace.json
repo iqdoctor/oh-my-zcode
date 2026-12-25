@@ -1,0 +1,13 @@
+{
+  "name": "dev-oh-my-zcode-local",
+  "plugins": [
+    {
+      "name": "oh-my-zcode",
+      "source": "./oh-my-zcode",
+      "version": "0.1.0",
+      "description": "Ported oh-my-codex agents and skills for ZCode (markdown-only, GLM default).",
+      "displayName": "oh-my-zcode",
+      "category": "developer-tools"
+    }
+  ]
+}

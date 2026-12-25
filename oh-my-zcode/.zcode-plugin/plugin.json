@@ -1,0 +1,7 @@
+{
+  "name": "oh-my-zcode",
+  "version": "0.1.0",
+  "description": "Ported oh-my-codex role agents and workflow skills for ZCode: read-only analysis and review lanes, planning consensus (ralplan: planner -> architect -> critic -> logic), executors and domain specialists. Markdown-only; the host default model (GLM-5.3-Flash) is used - no model overrides.",
+  "author": { "name": "Valeriy Pavlovich" },
+  "skills": "./skills"
+}
