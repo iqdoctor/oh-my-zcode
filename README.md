@@ -70,6 +70,17 @@ python3 -I tools/skilldiff.py ~/tools/oh-my-codex/plugins/oh-my-codex/skills oh-
 
 Exit code 0 — no essential differences (after normalization), 1 — differences found, 2 — usage error. `--json` gives machine-readable output; `--max N` limits the blocks shown per file.
 
+`skilldiff` currently exits 1 on both catalogs: those are the port's known deliberate adaptations (ZCode frontmatter, tool substitutions, added read-only notes on reviewers, removed `templates/AGENTS.md` references), not new upstream drift.
+
+## Upstream drift (oh-my-codex v0.28.0 → v0.29.4, checked 2026-12-26)
+
+The port was made against v0.28.0. A drift review against `dec` (= `origin/main`, `9b0b343d`, v0.29.4) found:
+
+- `prompts/*.md` and `src/agents/definitions.ts`: **no changes** — the agent port stays current.
+- `plugins/oh-my-codex/skills/`: no additions/removals. Two content changes: (a) `analyze/SKILL.md` gained a "preserve source-provided names and symbolic forms verbatim" item — already present verbatim in this port; (b) `code-review/SKILL.md` gained a recommendation to use `omx subagents output` (sha256-verified Codex rollout-log output) — **intentionally not ported**: it is oh-my-codex CLI-specific and this repository is markdown-only. The "full lane reports verbatim" contract in `$ralplan` already covers the equivalent guarantee host-independently.
+
+Keep the local oh-my-codex checkout fresh (`git checkout dec && git pull`) and re-run `skilldiff` before any future re-port; treat new skilldiff deltas against this note as re-port candidates, decided one by one.
+
 ## Model
 
 All agents run on the host default model — **GLM-5.3-Flash**. The `model` field is deliberately absent from agent frontmatter ("no settings"); changing the model is host configuration, not repository content.
