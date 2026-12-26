@@ -30,11 +30,11 @@ Plugin Marketplace → Add → Add Plugin Marketplace → point at the root of t
 
 ### Agents (by name)
 
-The plugin ships its own agents: `oh-my-zcode/agents/` is declared in `oh-my-zcode/.zcode-plugin/plugin.json` as `"agents": "./agents"`, so the plugin is self-contained. If a ZCode build ignores the `agents` component of the plugin manifest, fall back to copying the definitions into the user agent directory:
+The plugin ships its own agents: `agents/` is declared in `oh-my-zcode/.zcode-plugin/plugin.json` as `"agents": "./agents"`, so the plugin is self-contained. If a ZCode build ignores the `agents` component of the plugin manifest, fall back to copying the definitions into the user agent directory:
 
 ```bash
 mkdir -p ~/.zcode/agents
-cp oh-my-zcode/agents/*.md ~/.zcode/agents/
+cp agents/*.md ~/.zcode/agents/
 ```
 
 After a session restart, roles are addressable by name in the Agent tool (`subagent_type: "architect"`, `"critic"`, `"logic"`, `"explore"`, `"planner"`, `"executor"`, ...). This bare-name fallback is opt-in: the user runs the `cp` command manually.
@@ -45,7 +45,7 @@ After a session restart, roles are addressable by name in the Agent tool (`subag
 - Installing oh-my-zcode neither requires nor touches an oh-my-codex installation: no agent or skill body writes to `~/.codex`, `~/.agents`, or `.omx/`, and nothing references oh-my-codex as a mandatory dependency.
 - If both catalogs are ever added as marketplaces, the marketplace and plugin name prefixes differ (`dev-oh-my-zcode-local` / `oh-my-zcode` vs `oh-my-codex`), so their resources stay disambiguated.
 - The bare-name agent fallback (`cp` into `~/.zcode/agents`) is performed only by the user's own explicit `cp` command. It installs ZCode copies from this repository and reads from, or writes to, no oh-my-codex directory.
-- Historical omx mentions inside ported prompt texts are inert prose, not file operations. Currently exactly one such mention exists (`oh-my-zcode/skills/ultraqa/SKILL.md`, an `OMX_ROOT`/`OMX_STATE_ROOT` environment-variable example).
+- Historical omx mentions inside ported prompt texts are inert prose, not file operations. Currently exactly one such mention exists (`skills/ultraqa/SKILL.md`, an `OMX_ROOT`/`OMX_STATE_ROOT` environment-variable example).
 
 ## Leader contract (from oh-my-codex templates/AGENTS.md)
 
@@ -62,10 +62,10 @@ The utility compares two `.md` catalogs (agents by filename, skills by directory
 
 ```bash
 # agents: upstream prompts vs the port
-python3 -I tools/skilldiff.py ~/tools/oh-my-codex/prompts oh-my-zcode/agents
+python3 -I tools/skilldiff.py ~/tools/oh-my-codex/prompts agents
 
 # skills
-python3 -I tools/skilldiff.py ~/tools/oh-my-codex/plugins/oh-my-codex/skills oh-my-zcode/skills
+python3 -I tools/skilldiff.py ~/tools/oh-my-codex/plugins/oh-my-codex/skills skills
 ```
 
 Exit code 0 — no essential differences (after normalization), 1 — differences found, 2 — usage error. `--json` gives machine-readable output; `--max N` limits the blocks shown per file.

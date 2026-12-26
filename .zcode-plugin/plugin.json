@@ -1,8 +1,10 @@
 {
   "name": "oh-my-zcode",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Ported oh-my-codex role agents and workflow skills for ZCode, packaged as a single self-contained plugin (agents + skills) with plugin-namespaced skill names, so it never conflicts with an oh-my-codex installation. Read-only analysis and review lanes, planning consensus (ralplan: planner -> architect -> critic -> logic), executors and domain specialists. Markdown-only; the host default model (GLM-5.3-Flash) is used - no model overrides.",
-  "author": { "name": "Valeriy Pavlovich" },
+  "author": {
+    "name": "Valeriy Pavlovich"
+  },
   "agents": "./agents",
   "skills": "./skills"
 }
