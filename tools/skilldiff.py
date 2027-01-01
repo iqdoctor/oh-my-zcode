@@ -6,10 +6,12 @@ versions, absolute paths, runtime/toolkit names) and reports essential
 differences: files missing on either side and paragraph-level content changes.
 
 Usage:
-  python3 -I skilldiff.py <dirA> <dirB> [--max N] [--json]
+  python3 -I skilldiff.py <dirA> <dirB> [--include PATTERN ...] [--exclude PATTERN ...] [--max N] [--json]
 
   dirA, dirB   directories with .md files (flat agents/ or nested skills/<name>/SKILL.md);
                files are matched by relative path; nested dirs are walked recursively
+  --include    compare only matching relative paths; repeat for several (default: all)
+  --exclude    omit matching relative paths; repeat for several
   --max N      max differing paragraphs shown per file (default 3)
   --json       machine-readable output
 
@@ -19,6 +21,7 @@ Run with an isolated interpreter: python3 -I.
 
 import argparse
 import difflib
+import fnmatch
 import json
 import re
 import sys
@@ -96,10 +99,21 @@ def compare(a_file: Path, b_file: Path, max_shown: int):
     return diffs, len(a_paras), len(b_paras)
 
 
+def matches_path(pattern: str, key: str, a_file, a_root: Path, b_file, b_root: Path) -> bool:
+    candidates = {key}
+    if a_file is not None:
+        candidates.add(a_file.relative_to(a_root).as_posix())
+    if b_file is not None:
+        candidates.add(b_file.relative_to(b_root).as_posix())
+    return any(fnmatch.fnmatchcase(candidate, pattern) for candidate in candidates)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Compare two md plugin dirs, suppress churn")
     ap.add_argument("dir_a")
     ap.add_argument("dir_b")
+    ap.add_argument("--include", action="append", default=[], metavar="PATTERN")
+    ap.add_argument("--exclude", action="append", default=[], metavar="PATTERN")
     ap.add_argument("--max", type=int, default=3, dest="max_shown")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
@@ -112,10 +126,32 @@ def main() -> int:
     a_files = {rel_key(p, a_root): p for p in collect_md_files(a_root)}
     b_files = {rel_key(p, b_root): p for p in collect_md_files(b_root)}
 
-    report = {"matched": [], "only_a": [], "only_b": [], "essential_diffs": {}}
+    all_keys = sorted(set(a_files) | set(b_files))
+    selected = set(all_keys)
+    if args.include:
+        selected = set()
+        for pattern in args.include:
+            matches = {
+                key for key in all_keys
+                if matches_path(pattern, key, a_files.get(key), a_root, b_files.get(key), b_root)
+            }
+            if not matches:
+                print(f"usage error: --include pattern did not match any Markdown path: {pattern}", file=sys.stderr)
+                return 2
+            selected.update(matches)
+    for pattern in args.exclude:
+        selected = {
+            key for key in selected
+            if not matches_path(pattern, key, a_files.get(key), a_root, b_files.get(key), b_root)
+        }
+    if not selected and all_keys and (args.include or args.exclude):
+        print("usage error: path filters selected no Markdown files", file=sys.stderr)
+        return 2
+
+    report = {"selected": sorted(selected), "matched": [], "only_a": [], "only_b": [], "essential_diffs": {}}
     essential_count = 0
 
-    for key in sorted(set(a_files) | set(b_files)):
+    for key in sorted(selected):
         if key not in b_files:
             report["only_a"].append(key)
             essential_count += 1
@@ -146,6 +182,7 @@ def main() -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         print(f"A = {a_root}\nB = {b_root}")
+        print(f"selected files: {len(report['selected'])}")
         print(f"matched files: {len(report['matched'])}")
         if report["only_a"]:
             print(f"only in A ({len(report['only_a'])}): {', '.join(report['only_a'])}")
