@@ -4,7 +4,7 @@ A port of the [oh-my-codex](https://github.com/) role-subagent set and skills to
 
 ## Layout
 
-- `oh-my-zcode/` — the plugin, self-contained: `.zcode-plugin/plugin.json`, `agents/` (30 role definitions), `skills/<name>/SKILL.md` (9 portable skills: analyze, plan, ralplan, deep-interview, code-review, best-practice-research, design, ai-slop-cleaner, ultraqa).
+- `oh-my-zcode/` — the plugin, self-contained: `.zcode-plugin/plugin.json`, `agents/` (30 role definitions), `skills/<name>/SKILL.md` (10 portable skills, including `prompt-compare`).
 - `marketplace.json` — local dev marketplace for installing the plugin.
 - `tools/skilldiff.py` — diff utility for checking the port against upstream (see below).
 
@@ -56,7 +56,7 @@ After a session restart, roles are addressable by name in the Agent tool (`subag
 - **Subagent spawn discipline**: at most 6 parallel child agents; leaf lanes (e.g. `git-master`) are leaf-guard roles — they never spawn grandchildren and report missing specialist coverage upward as a recommended handoff.
 - **Verification**: "smallest validation that can prove it" — claim completion only with evidence (verifier verdict: PASS/FAIL/PARTIAL).
 
-## Diff against oh-my-codex (skilldiff)
+## Prompt comparison (`skilldiff` / `$prompt-compare`)
 
 The utility compares two `.md` catalogs (agents by filename, skills by directory name), suppressing "updated" churn: model names, reasoning-effort levels, versions, dates, absolute paths, runtime names (omx/codex/zcode), and artifact directories. Essential differences are missing files and changed paragraphs:
 
@@ -67,6 +67,10 @@ python3 -I tools/skilldiff.py ~/tools/oh-my-codex/prompts agents
 # skills
 python3 -I tools/skilldiff.py ~/tools/oh-my-codex/plugins/oh-my-codex/skills skills
 ```
+
+Use repeatable `--include` and `--exclude` options to focus on one or more relative paths or patterns. Patterns are relative to the supplied directory roots. For the skill commands above, use `analyze/SKILL.md`; when the directory roots include the repository root, `skills/analyze` and `skills/analyze/SKILL.md` also work. An unmatched `--include` is a usage error; the tool never widens the selection silently.
+
+`$prompt-compare <source-dir> <target-dir>` adds a semantic summary and evidence-backed expected-benefit rationale. Textual differences are hypotheses about prompt quality, not proof of improved agent behavior. Draft PR publication is available only through the skill's explicit `--create-draft-pr` option, which targets both implementation repositories after both halves are ready.
 
 Exit code 0 — no essential differences (after normalization), 1 — differences found, 2 — usage error. `--json` gives machine-readable output; `--max N` limits the blocks shown per file.
 
